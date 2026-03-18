@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Parser Pro - High Performance Comparator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+        
+        :root {
+            --primary: #3b82f6;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+        }
+
+        body { 
+            font-family: 'Sarabun', sans-serif; 
+            background-color: var(--bg);
+            color: #1e293b;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .loading-spinner {
+            border: 3px solid rgba(59, 130, 246, 0.1);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border-left-color: var(--primary);
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .btn-hover {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-hover:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .btn-hover:active { transform: translateY(0); }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .table-row-new {
+            border-left: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .table-row-new:hover {
+            background-color: #f1f5f9;
+            border-left-color: var(--primary);
+        }
+
+        textarea:focus {
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+    <!-- ส่วนหัวโปรแกรม -->
+    <nav class="bg-slate-900 text-white p-4 sticky top-0 z-40 shadow-xl">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-blue-500 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight">DATA PARSER <span class="text-blue-400">PRO</span></h1>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest">High-Speed Logical Comparator (Date & Time)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4 text-xs font-medium text-slate-400">
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-green-500"></span> Smart Matching</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto mt-8 px-4 space-y-8">
+        <!-- ส่วนกรอกข้อมูล -->
+        <div class="grid lg:grid-cols-2 gap-8">
+            <!-- ชุดที่ 1 -->
+            <div class="glass-card rounded-3xl p-6 relative group transition-all duration-300 hover:shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-600 text-sm font-bold">1</span>
+                        <h2 class="font-bold text-slate-700">ข้อมูลต้นฉบับ (ชุดที่ 1)</h2>
+                    </div>
+                    <span id="count1" class="text-xs font-semibold bg-slate-100 text-slate-500 px-3 py-1 rounded-lg transition-all">0 lines</span>
+                </div>
+                <textarea 
+                    id="input1" 
+                    class="w-full h-80 p-5 bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:border-blue-400 focus:ring-0 outline-none font-mono text-sm custom-scrollbar transition-all resize-none" 
+                    placeholder="วางข้อมูลต้นฉบับ (วัน เวลา สถานะ)..."
+                ></textarea>
+            </div>
+
+            <!-- ชุดที่ 2 -->
+            <div class="glass-card rounded-3xl p-6 relative group transition-all duration-300 hover:shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-blue-600 text-sm font-bold">2</span>
+                        <h2 class="font-bold text-slate-700">เงื่อนไขการตรวจสอบ (ชุดที่ 2)</h2>
+                    </div>
+                    <span id="count2" class="text-xs font-semibold bg-blue-50 text-blue-500 px-3 py-1 rounded-lg transition-all">0 lines</span>
+                </div>
+                <textarea 
+                    id="input2" 
+                    class="w-full h-80 p-5 bg-blue-50/30 border border-blue-100 rounded-2xl focus:bg-white focus:border-blue-400 focus:ring-0 outline-none font-mono text-sm custom-scrollbar transition-all resize-none" 
+                    placeholder="รูปแบบ: [สถานะ] [วัน] [เวลา]&#10;&#10;ตัวอย่าง:&#10;เจอ 01/01/2024 08:00:00&#10;ไม่เจอ 2024/01/01 14:30:15"
+                ></textarea>
+            </div>
+        </div>
+
+        <!-- ปุ่มควบคุม -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 py-4">
+            <button 
+                onclick="processAll()" 
+                id="btnProcess"
+                class="btn-hover w-full sm:w-auto px-12 py-4 bg-blue-600 text-white font-bold rounded-2xl shadow-lg hover:bg-blue-700 flex items-center justify-center gap-3 group"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 group-hover:rotate-180 transition-transform duration-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                เริ่มการประมวลผล
+            </button>
+            
+            <button 
+                onclick="clearAll()" 
+                class="w-full sm:w-auto px-8 py-4 bg-white text-slate-500 font-semibold rounded-2xl border border-slate-200 hover:bg-slate-50 transition-all shadow-sm"
+            >
+                ล้างข้อมูล
+            </button>
+
+            <div id="loading" class="hidden flex items-center gap-3 bg-blue-50 px-6 py-3 rounded-2xl border border-blue-100 animate__animated animate__fadeIn">
+                <div class="loading-spinner"></div>
+                <span id="loadingStatus" class="text-sm font-bold text-blue-600 italic">Processing...</span>
+            </div>
+        </div>
+
+        <!-- ส่วนแสดงผลลัพธ์ -->
+        <div id="resultArea" class="hidden space-y-8 animate__animated animate__fadeInUp">
+            <div class="max-w-4xl mx-auto">
+                <div class="glass-card rounded-3xl p-8 overflow-hidden bg-gradient-to-br from-white to-blue-50/30">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <div class="flex items-center gap-2">
+                            <div class="w-2 h-8 bg-blue-500 rounded-full"></div>
+                            <div>
+                                <h2 class="font-bold text-slate-800 text-xl">ผลลัพธ์การค้นหาสาเหตุ</h2>
+                                <p class="text-xs text-slate-400">การจับคู่ข้อมูลชุดที่ 2 กับข้อมูลต้นฉบับ</p>
+                            </div>
+                        </div>
+                        <button 
+                            onclick="copyOnlyStatus()" 
+                            class="btn-hover px-8 py-3 bg-slate-800 text-white text-sm font-bold rounded-2xl flex items-center gap-2 shadow-xl"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                            </svg>
+                            Copy Status Only
+                        </button>
+                    </div>
+
+                    <div class="overflow-auto max-h-[600px] custom-scrollbar rounded-2xl border border-blue-100 bg-white shadow-inner">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="sticky top-0 bg-blue-600 text-white z-10">
+                                <tr class="text-[11px] uppercase tracking-wider">
+                                    <th class="p-5 font-bold">เป้าหมาย (วันที่/เวลา)</th>
+                                    <th class="p-5 font-bold">สาเหตุที่พบ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bodyCompare" class="text-sm text-slate-600 font-mono"></tbody>
+                        </table>
+                    </div>
+                    <div id="compareSummary" class="mt-6 px-6 py-4 bg-blue-100/50 rounded-2xl text-xs font-bold text-blue-700 flex justify-between items-center">
+                        <span>-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ป็อบอัพแจ้งเตือน (3 วินาที) -->
+    <div id="toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-8 py-4 rounded-2xl text-sm font-bold shadow-2xl transition-all duration-300 opacity-0 pointer-events-none translate-y-4 z-50 flex items-center gap-3">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+        </svg>
+        <span id="toastMsg">บันทึกสำเร็จ</span>
+    </div>
+
+    <script>
+        const input1 = document.getElementById('input1');
+        const input2 = document.getElementById('input2');
+        const count1 = document.getElementById('count1');
+        const count2 = document.getElementById('count2');
+        const bodyCompare = document.getElementById('bodyCompare');
+        const loading = document.getElementById('loading');
+        const loadingStatus = document.getElementById('loadingStatus');
+        const btnProcess = document.getElementById('btnProcess');
+        const resultArea = document.getElementById('resultArea');
+
+        let lastMatchedStatuses = [];
+        let toastTimeout = null;
+
+        // ฟังก์ชันนับบรรทัด
+        [input1, input2].forEach((el, idx) => {
+            el.addEventListener('input', () => {
+                const lines = el.value.split('\n').filter(l => l.trim() !== '').length;
+                document.getElementById(`count${idx+1}`).textContent = `${lines.toLocaleString()} lines`;
+            });
+        });
+
+        // แปลงรูปแบบวันที่
+        function normalizeDate(dateStr) {
+            if (!dateStr || dateStr === '-') return '-';
+            const parts = dateStr.split(/[\/\-\.]/);
+            if (parts.length === 3) {
+                if (parts[0].length === 4) {
+                    return `${parts[2].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[0]}`;
+                } else {
+                    return `${parts[0].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[2]}`;
+                }
+            }
+            return dateStr;
+        }
+
+        // เริ่มต้นการทำงาน
+        function processAll() {
+            const val1 = input1.value.trim();
+            const val2 = input2.value.trim();
+
+            if (!val1 || !val2) {
+                showToast("กรุณากรอกข้อมูลให้ครบถ้วนก่อนประมวลผล");
+                return;
+            }
+
+            btnProcess.disabled = true;
+            loading.classList.remove('hidden');
+            loadingStatus.textContent = "กำลังวิเคราะห์ข้อมูลต้นฉบับ...";
+            resultArea.classList.add('hidden');
+            
+            setTimeout(() => {
+                const lines1 = val1.split('\n');
+                const dataMap = new Map();
+                
+                lines1.forEach((line) => {
+                    const cleanLine = line.trim();
+                    if (!cleanLine) return;
+                    const parts = cleanLine.split(/\s+/);
+                    const normDate = normalizeDate(parts[0]);
+                    const time = parts[1] || '-';
+                    const status = parts.slice(2).join(' ') || '-';
+                    if (normDate !== '-' && time !== '-') dataMap.set(`${normDate}|${time}`, status);
+                });
+
+                loadingStatus.textContent = "กำลังค้นหาสาเหตุ...";
+
+                setTimeout(() => {
+                    const lines2 = val2.split('\n');
+                    lastMatchedStatuses = [];
+                    let processedCount = 0;
+                    let matchCount = 0;
+                    const fragment = document.createDocumentFragment();
+
+                    lines2.forEach((line) => {
+                        const cleanLine = line.trim();
+                        if (!cleanLine) return;
+
+                        const parts = cleanLine.split(/\s+/);
+                        const statusPrefix = parts[0]; 
+                        const formattedDate = normalizeDate(parts[1]);
+                        const time2 = parts[2] || '-';
+                        
+                        processedCount++;
+                        const searchKey = `${formattedDate}|${time2}`;
+                        let resultHTML = "";
+                        let isMatch = false;
+
+                        if (statusPrefix === "ไม่เจอ") {
+                            const found = dataMap.get(searchKey);
+                            if (found) {
+                                resultHTML = `<span class="status-badge bg-green-100 text-green-700 ring-1 ring-green-200">${found}</span>`;
+                                lastMatchedStatuses.push(found);
+                                isMatch = true;
+                                matchCount++;
+                            } else {
+                                resultHTML = '<span class="status-badge bg-slate-100 text-slate-400 italic">ไม่พบข้อมูลในชุดที่ 1</span>';
+                                lastMatchedStatuses.push("");
+                            }
+                        } else {
+                            resultHTML = `<span class="text-slate-300 italic">— (สถานะเดิม: ${statusPrefix})</span>`;
+                            lastMatchedStatuses.push("");
+                        }
+
+                        const tr = document.createElement('tr');
+                        tr.className = `table-row-new border-b border-blue-50 ${isMatch ? 'bg-green-50/10' : ''}`;
+                        tr.innerHTML = `
+                            <td class="p-5 font-bold text-slate-700">${formattedDate} ${time2}</td>
+                            <td class="p-5">${resultHTML}</td>
+                        `;
+                        fragment.appendChild(tr);
+                    });
+
+                    bodyCompare.innerHTML = '';
+                    bodyCompare.appendChild(fragment);
+                    document.getElementById('compareSummary').innerHTML = `รวมทั้งหมด ${processedCount.toLocaleString()} รายการ | พบสาเหตุใหม่ ${matchCount.toLocaleString()} รายการ`;
+
+                    loading.classList.add('hidden');
+                    btnProcess.disabled = false;
+                    resultArea.classList.remove('hidden');
+                    showToast("ประมวลผลสำเร็จ");
+                }, 50);
+            }, 50);
+        }
+
+        function copyOnlyStatus() {
+            if (lastMatchedStatuses.length === 0) return;
+            const text = lastMatchedStatuses.join('\n');
+            const el = document.createElement('textarea');
+            el.value = text; document.body.appendChild(el);
+            el.select(); document.execCommand('copy');
+            document.body.removeChild(el);
+            showToast("คัดลอกสาเหตุลงคลิปบอร์ดแล้ว");
+        }
+
+        function clearAll() {
+            input1.value = ''; input2.value = '';
+            count1.textContent = '0 lines'; count2.textContent = '0 lines';
+            resultArea.classList.add('hidden');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 3000); 
+        }
+    </script>
+</body>
+</html>

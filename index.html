@@ -62,6 +62,11 @@
             border-color: var(--primary) !important;
             box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
         }
+
+        /* ปรับปรุงประสิทธิภาพการเลื่อนตาราง */
+        #bodyCompare {
+            content-visibility: auto;
+        }
     </style>
 </head>
 <body class="min-h-screen pb-12">
@@ -75,7 +80,7 @@
                 </div>
                 <div>
                     <h1 class="font-bold text-lg tracking-tight">DATA PARSER <span class="text-blue-400">PRO</span></h1>
-                    <p class="text-[10px] text-slate-400 uppercase tracking-widest">Optimized for 100,000+ Records</p>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest">Memory Optimized (Chunked Processing)</p>
                 </div>
             </div>
             <div id="runtimeDisplay" class="text-xs font-mono text-blue-400 bg-slate-800 px-3 py-1 rounded-full hidden">
@@ -123,23 +128,36 @@
             </div>
         </div>
 
+        <!-- Progress Bar สำหรับข้อมูลจำนวนมาก -->
+        <div id="progressContainer" class="hidden max-w-4xl mx-auto space-y-2">
+            <div class="flex justify-between text-xs font-bold text-slate-500 uppercase tracking-widest">
+                <span>Progress</span>
+                <span id="progressPercent">0%</span>
+            </div>
+            <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                <div id="progressBar" class="bg-blue-500 h-full w-0 transition-all duration-300"></div>
+            </div>
+        </div>
+
         <div id="resultArea" class="hidden space-y-8 animate__animated animate__fadeIn">
             <div class="max-w-4xl mx-auto">
                 <div class="glass-card rounded-3xl p-8 overflow-hidden">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                         <div>
                             <h2 class="font-bold text-slate-800 text-xl">ผลลัพธ์การค้นหาสาเหตุ</h2>
-                            <p class="text-xs text-slate-400">ระบบประมวลผลข้อมูลทั้งหมด แต่แสดงตัวอย่างเพียงบางส่วนเพื่อความเร็ว</p>
+                            <p class="text-xs text-slate-400">แสดงตัวอย่างบางส่วน เพื่อรักษาความลื่นไหลของเครื่องแรม 8GB</p>
                         </div>
-                        <button onclick="copyOnlyStatus()" class="px-8 py-3 bg-slate-800 text-white text-sm font-bold rounded-2xl flex items-center gap-2 hover:bg-slate-900 shadow-xl">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-                            </svg>
-                            Copy Result Status (All)
-                        </button>
+                        <div class="flex gap-2">
+                            <button onclick="copyOnlyStatus()" class="px-6 py-3 bg-slate-800 text-white text-sm font-bold rounded-2xl flex items-center gap-2 hover:bg-slate-900 shadow-xl transition-all">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                                </svg>
+                                Copy Result (All)
+                            </button>
+                        </div>
                     </div>
 
-                    <div class="overflow-auto max-h-[500px] custom-scrollbar rounded-2xl border border-slate-100 bg-white">
+                    <div class="overflow-auto max-h-[500px] custom-scrollbar rounded-2xl border border-slate-100 bg-white shadow-inner">
                         <table class="w-full text-left border-collapse">
                             <thead class="sticky top-0 bg-slate-100 text-slate-600 z-10">
                                 <tr class="text-[10px] uppercase tracking-tighter">
@@ -150,7 +168,7 @@
                             <tbody id="bodyCompare" class="text-xs text-slate-600 font-mono"></tbody>
                         </table>
                     </div>
-                    <div id="compareSummary" class="mt-4 px-4 py-3 bg-blue-50 rounded-xl text-xs font-bold text-blue-700">
+                    <div id="compareSummary" class="mt-4 px-4 py-3 bg-blue-50 rounded-xl text-xs font-bold text-blue-700 border border-blue-100">
                         -
                     </div>
                 </div>
@@ -173,9 +191,13 @@
         const btnProcess = document.getElementById('btnProcess');
         const resultArea = document.getElementById('resultArea');
         const runtimeDisplay = document.getElementById('runtimeDisplay');
+        const progressBar = document.getElementById('progressBar');
+        const progressPercent = document.getElementById('progressPercent');
+        const progressContainer = document.getElementById('progressContainer');
 
         let lastMatchedStatuses = [];
-        const DISPLAY_LIMIT = 1000; // จำกัดการวาดตารางเพื่อความลื่นไหล
+        const DISPLAY_LIMIT = 500; // ลดลงเหลือ 500 เพื่อเครื่องแรม 8GB
+        const CHUNK_SIZE = 10000; // ประมวลผลทีละ 1 หมื่นบรรทัดเพื่อไม่ให้ Browser ค้าง
 
         function updateLineCount(el, target) {
             const count = el.value.split('\n').filter(l => l.trim() !== '').length;
@@ -192,9 +214,7 @@
                 const p0 = parts[0].padStart(2, '0');
                 const p1 = parts[1].padStart(2, '0');
                 const p2 = parts[2];
-                // Handle YYYY/MM/DD
                 if (p0.length === 4) return `${parts[2].padStart(2, '0')}/${p1}/${p0}`;
-                // Handle DD/MM/YYYY
                 return `${p0}/${p1}/${p2}`;
             }
             return dateStr;
@@ -214,11 +234,12 @@
             loading.classList.remove('hidden');
             resultArea.classList.add('hidden');
             runtimeDisplay.classList.add('hidden');
-
-            // ใช้ Task Queue เพื่อไม่ให้ UI ค้าง
+            progressContainer.classList.remove('hidden');
+            
             await new Promise(r => setTimeout(r, 100));
 
-            loadingStatus.textContent = "กำลังสร้าง Index ข้อมูล (Hashing)...";
+            // ขั้นตอนที่ 1: การทำ Indexing ข้อมูลชุดที่ 1
+            loadingStatus.textContent = "กำลัง Indexing (0%)...";
             const dataMap = new Map();
             const lines1 = raw1.split('\n');
             
@@ -229,72 +250,88 @@
                 const date = normalizeDate(parts[0]);
                 const time = parts[1];
                 if (date !== '-' && time) {
-                    // เก็บค่าสถานะที่เหลือทั้งหมด
                     dataMap.set(`${date}|${time}`, parts.slice(2).join(' '));
+                }
+                
+                // ทุกๆ 20,000 บรรทัด ให้คืนการควบคุมให้ UI เพื่อไม่ให้ค้าง
+                if (i % 20000 === 0) {
+                    const pc = Math.floor((i / lines1.length) * 100);
+                    loadingStatus.textContent = `Indexing (${pc}%)...`;
+                    updateProgress(pc / 2); // 50% แรกเป็นของ Indexing
+                    await new Promise(r => setTimeout(r, 0));
                 }
             }
 
+            // ขั้นตอนที่ 2: การเปรียบเทียบข้อมูลแบบ Chunked
             loadingStatus.textContent = "กำลังเปรียบเทียบข้อมูล...";
-            await new Promise(r => setTimeout(r, 50));
-
             const lines2 = raw2.split('\n');
-            lastMatchedStatuses = new Array(lines2.length);
+            const totalLines2 = lines2.length;
+            lastMatchedStatuses = new Array(totalLines2);
             let matchCount = 0;
             let validLineCount = 0;
             const tableData = [];
 
-            for (let i = 0; i < lines2.length; i++) {
-                const line = lines2[i].trim();
-                if (!line) {
-                    lastMatchedStatuses[i] = "";
-                    continue;
-                }
+            for (let i = 0; i < totalLines2; i += CHUNK_SIZE) {
+                const end = Math.min(i + CHUNK_SIZE, totalLines2);
+                
+                for (let j = i; j < end; j++) {
+                    const line = lines2[j].trim();
+                    if (!line) {
+                        lastMatchedStatuses[j] = "";
+                        continue;
+                    }
 
-                const parts = line.split(/\s+/);
-                const prefix = parts[0];
-                const date = normalizeDate(parts[1]);
-                const time = parts[2];
-                validLineCount++;
+                    const parts = line.split(/\s+/);
+                    const prefix = parts[0];
+                    const date = normalizeDate(parts[1]);
+                    const time = parts[2];
+                    validLineCount++;
 
-                let result = "";
-                if (prefix === "ไม่เจอ") {
-                    const found = dataMap.get(`${date}|${time}`);
-                    if (found) {
-                        result = found;
-                        matchCount++;
+                    let result = "";
+                    if (prefix === "ไม่เจอ") {
+                        const found = dataMap.get(`${date}|${time}`);
+                        if (found) {
+                            result = found;
+                            matchCount++;
+                        }
+                    }
+                    
+                    lastMatchedStatuses[j] = result;
+
+                    if (tableData.length < DISPLAY_LIMIT) {
+                        tableData.push({
+                            dateTime: `${date} ${time || ''}`,
+                            prefix: prefix,
+                            result: result,
+                            isMatch: !!result
+                        });
                     }
                 }
-                
-                lastMatchedStatuses[i] = result;
 
-                // เก็บข้อมูลเฉพาะที่จะแสดงผลเพื่อประหยัด RAM ในการวาด DOM
-                if (tableData.length < DISPLAY_LIMIT) {
-                    tableData.push({
-                        dateTime: `${date} ${time || ''}`,
-                        prefix: prefix,
-                        result: result,
-                        isMatch: !!result
-                    });
-                }
+                // อัปเดต Progress และคืน Memory
+                const pc = Math.floor((end / totalLines2) * 100);
+                loadingStatus.textContent = `Matching (${pc}%)...`;
+                updateProgress(50 + (pc / 2)); 
+                await new Promise(r => setTimeout(r, 10)); // พัก 10ms เพื่อให้ UI Thread ว่าง
             }
 
-            // แสดงผลตาราง (Batch Rendering)
-            loadingStatus.textContent = "กำลังวาดผลลัพธ์...";
+            // ขั้นตอนสุดท้าย: วาดตารางแบบเบาบาง (Lightweight Rendering)
+            loadingStatus.textContent = "จัดเตรียมการแสดงผล...";
             const fragment = document.createDocumentFragment();
             tableData.forEach(item => {
                 const tr = document.createElement('tr');
-                tr.className = `table-row-new border-b border-slate-50 ${item.isMatch ? 'bg-green-50/30' : ''}`;
+                tr.className = `table-row-new border-b border-slate-50 ${item.isMatch ? 'bg-green-50/20' : ''}`;
                 tr.innerHTML = `
                     <td class="p-4">
                         <div class="flex flex-col">
                             <span class="font-bold text-slate-700">${item.dateTime}</span>
-                            <span class="text-[9px] font-bold text-slate-400 uppercase">${item.prefix}</span>
+                            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">${item.prefix}</span>
                         </div>
                     </td>
                     <td class="p-4">
                         ${item.result 
                             ? `<span class="status-badge bg-green-100 text-green-700">${item.result}</span>` 
-                            : `<span class="text-slate-300 italic">ไม่พบการจับคู่</span>`}
+                            : `<span class="text-slate-300 italic">ไม่พบข้อมูล</span>`}
                     </td>
                 `;
                 fragment.appendChild(tr);
@@ -306,35 +343,48 @@
             const endTime = performance.now();
             const duration = (endTime - startTime).toFixed(0);
             
-            runtimeDisplay.textContent = `Processed in ${duration}ms`;
+            runtimeDisplay.textContent = `Completed in ${duration}ms`;
             runtimeDisplay.classList.remove('hidden');
             document.getElementById('compareSummary').innerHTML = `
-                วิเคราะห์ข้อมูลรวม ${validLineCount.toLocaleString()} รายการ | 
-                พบข้อมูลที่แมตช์ได้ ${matchCount.toLocaleString()} รายการ | 
-                (แสดงตัวอย่าง ${tableData.length.toLocaleString()} รายการแรก)
+                รวมข้อมูลที่ตรวจสอบ ${validLineCount.toLocaleString()} รายการ | 
+                พบสาเหตุเพิ่มเติม ${matchCount.toLocaleString()} รายการ | 
+                (จำกัดการแสดงผลในหน้าจอไว้ที่ ${tableData.length.toLocaleString()} แถวเพื่อความลื่นไหล)
             `;
 
             loading.classList.add('hidden');
+            progressContainer.classList.add('hidden');
             btnProcess.disabled = false;
             resultArea.classList.remove('hidden');
-            showToast("ประมวลผลข้อมูลแสนบรรทัดสำเร็จ!");
+            showToast("ประมวลผลข้อมูลสำเร็จ!");
+        }
+
+        function updateProgress(pc) {
+            progressBar.style.width = `${pc}%`;
+            progressPercent.textContent = `${Math.floor(pc)}%`;
         }
 
         function copyOnlyStatus() {
             if (lastMatchedStatuses.length === 0) return;
+            // ใช้ Blob เพื่อประหยัด Memory ขณะคัดลอกข้อมูลจำนวนมาก
             const text = lastMatchedStatuses.join('\n');
             const blob = new Blob([text], { type: 'text/plain' });
             const item = new ClipboardItem({ 'text/plain': blob });
+            
+            loading.classList.remove('hidden');
+            loadingStatus.textContent = "กำลังเตรียมข้อมูลเข้าคลิปบอร์ด...";
+
             navigator.clipboard.write([item]).then(() => {
-                showToast("คัดลอกสถานะทั้งหมดเรียบร้อย");
+                loading.classList.add('hidden');
+                showToast("คัดลอกสถานะทั้งหมดเรียบร้อย (Clipboard)");
             }).catch(() => {
-                // Fallback สำหรับ Browser เก่า
+                // Fallback สำหรับกรณีที่ ClipboardItem ไม่รองรับ
                 const el = document.createElement('textarea');
                 el.value = text;
                 document.body.appendChild(el);
                 el.select();
                 document.execCommand('copy');
                 document.body.removeChild(el);
+                loading.classList.add('hidden');
                 showToast("คัดลอกสถานะทั้งหมดเรียบร้อย");
             });
         }
@@ -344,7 +394,9 @@
             count1.textContent = '0 lines'; count2.textContent = '0 lines';
             resultArea.classList.add('hidden');
             runtimeDisplay.classList.add('hidden');
+            progressContainer.classList.add('hidden');
             lastMatchedStatuses = [];
+            bodyCompare.innerHTML = '';
         }
 
         function showToast(msg) {
